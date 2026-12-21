@@ -1,4 +1,7 @@
 # worker-swarmer
+
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 A lib that allows spawning a worker implementation into many. This is essentially a worker pooler with simple API surface.
 
 ## Usage
@@ -11,12 +14,12 @@ Wrap your worker implementation in a worker factory function and pass this funct
 import { swarm, REQ_EARLY_TERMINATION_TOKEN } from "worker-swarmer";
 
 // webpack@4 or below + worker-loader
-import SuperWorker from "path/to/my/superworker.ts"; 
+import SuperWorker from "path/to/my/superworker.ts";
 const workerMaker = () => new SuperWorker();
 
 /**
  * for webpack@5+ and other bundler tools supporting native web worker instantiation, simply do
- * 
+ *
  * const workerMaker = () => new Worker(new URL("path/to/my/suprerworker.ts", import.meta.url));
  */
 
@@ -43,9 +46,7 @@ swarmedSuperworker({
     throw new Error("task processing was interrupted.");
   }
 
-  const {
-    taskResult,
-  } = output;
+  const { taskResult } = output;
 
   if (taskResult === 42) {
     console.log("found the meaning of life");
@@ -75,15 +76,15 @@ interface IDataCruncherInput {
 }
 
 const swarmed = swarm<IDataCruncherInput, void>(
-  () => new Worker(new URL("my-data-cruncher.ts", import.meta.url))
+  () => new Worker(new URL("my-data-cruncher.ts", import.meta.url)),
 );
 
 const msg = {
-  data: new ArrayBuffer(8 * 1024 * 1024) // 8MB data
+  data: new ArrayBuffer(8 * 1024 * 1024), // 8MB data
 };
 
 swarmed(msg, [msg.data]).then(
-  (result) => console.log(msg.data === undefined) // 'true' should be logged in the console.
+  (result) => console.log(msg.data === undefined), // 'true' should be logged in the console.
 );
 ```
 
@@ -138,9 +139,9 @@ setInterval(() => {
 
 import { swarm } from "worker-swarmer";
 
-const swarmed = swarm(() => new Worker(
-  new URL("./random-worker.ts", import.meta.url)),
-  { maxCount: 10 }
+const swarmed = swarm(
+  () => new Worker(new URL("./random-worker.ts", import.meta.url)),
+  { maxCount: 10 },
 );
 
 swarmed.onWorkerEvent("message", (msg) => {
@@ -148,52 +149,56 @@ swarmed.onWorkerEvent("message", (msg) => {
 
   console.log(`Here is a new myth: ${myth}`);
 });
-
 ```
 
 ### 5. Automatically Recover from Worker Crash
+
 From time to time, a web worker may crash and emit "error" event due to unhandled exceptions. Since `v2.2.1`, this worker crash will be handled internally automatically. This means,
-+ the emitted "error" event will still be reported to subscribers
-+ the crashed worker will be cleaned up
-+ a replacement will be created when it's necessary
-+ the swarmed instance will always function regardless of worker crashes.
+
+- the emitted "error" event will still be reported to subscribers
+- the crashed worker will be cleaned up
+- a replacement will be created when it's necessary
+- the swarmed instance will always function regardless of worker crashes.
 
 In rare cases, if one wants to completely stop the swarmed instance's execution upon a work crash, he/she can invoke the `terminate()` method inside an "error" event handler:
+
 ```ts
 /* main app */
 
 import { swarm } from "worker-swarmer";
 
-const swarmed = swarm(() => new Worker(
-  new URL("./random-worker.ts", import.meta.url)),
-  { maxCount: 10 }
+const swarmed = swarm(
+  () => new Worker(new URL("./random-worker.ts", import.meta.url)),
+  { maxCount: 10 },
 );
 
 swarmed.onWorkerEvent("error", () => {
   swarmed.terminate();
 });
-
 ```
 
 ### 6. Change min/max Number of Spawned Workers
+
 For advanced usage, one can call the method, `resize`, to redefine the minimum and/or maximum number of workers to spawn. When new numbers are specified, if new max number is less than the current one. The extra worker instances will be automatically terminated in following order:
-+ eliminate as many idle workers as needed
-+ when there're no idle workers, attempt to eliminate busy workers.
+
+- eliminate as many idle workers as needed
+- when there're no idle workers, attempt to eliminate busy workers.
 
 It's guaranteed to converge to the redefined numbers in a few request processing cycles. When both minimum and maximum are provided, an error is thrown if the maximum is less than the minimum.
+
 ```ts
 /* main app */
 
 import { swarm } from "worker-swarmer";
 
-const swarmed = swarm(() => new Worker(
-  new URL("./random-worker.ts", import.meta.url)),
-  { maxCount: 10 }
+const swarmed = swarm(
+  () => new Worker(new URL("./random-worker.ts", import.meta.url)),
+  { maxCount: 10 },
 );
 
 // when certain conditions meet, resize the pool.
 swarmed.resize({
   min: 3,
-  max: 5
+  max: 5,
 });
 ```
